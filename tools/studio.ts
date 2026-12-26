@@ -38,6 +38,10 @@ if (!existsSync(join(kit, "workspace.blood"))) {
   await $`tar -xzf ${archive} -C ${kit} --strip-components 1`;
 }
 
+// Blood takes the nearest git repository for its sources and wants its cache outside of it. Without this it would
+// find ours, which has the cache in it.
+if (!existsSync(join(kit, ".git"))) await $`git init --quiet ${kit}`;
+
 // studio/blood.sh copies our own package into the workspace, which has to know about it.
 const workspace = join(kit, "workspace.blood");
 const list = await Bun.file(workspace).text();

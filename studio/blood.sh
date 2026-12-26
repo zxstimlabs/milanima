@@ -17,9 +17,9 @@ rules="(version 1)
 (allow default)
 (deny network*)
 (deny file-read-data (subpath \"$HOME\"))
-(deny file-write* (subpath \"$HOME\"))
+(deny file-write*)
 (allow file-read-data (subpath \"$root\"))
-(allow file-write* (subpath \"$root/.studio\") (subpath \"$root/assets\"))"
+(allow file-write* (subpath \"$root/.studio\") (subpath \"$root/assets\") (subpath \"/dev\"))"
 
 export TMPDIR="$root/.studio/tmp" BLOOD_CACHE_DIR="$root/.studio/cache" BLOOD_OFFLINE=1 BLOOD_TOOLCHAIN=local
 run() { HOME="$root/.studio/home" sandbox-exec -p "$rules" "$@"; }

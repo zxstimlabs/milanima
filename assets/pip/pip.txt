@@ -1,0 +1,33 @@
+# Where Pip's joints are, in pixels of pip.png from its top left corner.
+# "L" is Pip's own left, which is on the right of the picture.
+name Pip
+height 0.9
+depth 0.82
+front 184 160 458 366
+front 244 422 396 602
+# How far the head reaches to the side, up and forwards, in metres, with room for a hand.
+skull 0.29 0.22 0.24
+moves idle wave nod cheer bow
+looks chest turn 0.12 0.05 0.5, neck turn 0.16 0.1 0.32, head turn 0.34 0.22 0.22
+
+joint hips         -            320 556
+joint chest        hips         320 452
+joint neck         chest        320 384
+joint head         neck         320 350
+joint crown        head         320 150
+joint upper_arm.L  chest        384 412
+joint forearm.L    upper_arm.L  444 443
+joint hand.L       forearm.L    502 472
+joint fingers.L    hand.L       536 490
+joint upper_arm.R  chest        256 412
+joint forearm.R    upper_arm.R  196 443
+joint hand.R       forearm.R    138 472
+joint fingers.R    hand.R       104 490
+joint thigh.L      hips         376 580
+joint shin.L       thigh.L      378 630
+joint foot.L       shin.L       378 680
+joint toe.L        foot.L       378 712
+joint thigh.R      hips         264 580
+joint shin.R       thigh.R      262 630
+joint foot.R       shin.R       262 680
+joint toe.R        foot.R       262 712

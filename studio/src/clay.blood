@@ -1,0 +1,378 @@
+/// Tools for shaping figures and rooms, and the file they are handed over in. `forge/src/clay.rs` reads it.
+///
+/// Lengths are metres, y is up, and a figure faces +z with its own left at +x. Colours are sRGB from 0 to 1.
+namespace clay
+
+@inline pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+/// A colour as a style sheet writes it, each part from 0 to 255.
+pub fn rgb(r: f32, g: f32, b: f32) -> bloodshot.V3 { v(r / 255.0, g / 255.0, b / 255.0) }
+
+pub fn clamp(x: f32, low: f32, high: f32) -> f32 { if x < low { low } else if x > high { high } else { x } }
+pub fn lerp(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn blend(a: bloodshot.V3, b: bloodshot.V3, t: f32) -> bloodshot.V3 { a.add(b.sub(a).mul(clamp(t, 0.0, 1.0))) }
+
+/// From 0 to 1 between two places, without a corner at either.
+pub fn rise(from: f32, to: f32, x: f32) -> f32 {
+    let t = clamp((x - from) / (to - from), 0.0, 1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// A bump of height 1, this wide, round a place.
+pub fn bump(x: f32, wide: f32) -> f32 { std.f32.exp(0.0 - (x / wide) * (x / wide)) }
+
+pub fn frac(x: f32) -> f32 { x - std.f32.floor(x) }
+
+/// A steady random number from 0 to 1 for a pair of whole numbers.
+pub fn chance(x: f32, y: f32) -> f32 {
+    frac(std.f32.sin(x * 12.9898 + y * 78.233) * 4375.8547)
+}
+
+/// Soft noise from 0 to 1. It repeats after `px` across and `py` down.
+pub fn noise(x: f32, y: f32, px: f32, py: f32) -> f32 {
+    let ix = std.f32.floor(x); let iy = std.f32.floor(y)
+    let tx = rise(0.0, 1.0, x - ix); let ty = rise(0.0, 1.0, y - iy)
+    let ax = ix - px * std.f32.floor(ix / px); let bx = if ax + 1.0 >= px { 0.0f32 } else { ax + 1.0 }
+    let ay = iy - py * std.f32.floor(iy / py); let by = if ay + 1.0 >= py { 0.0f32 } else { ay + 1.0 }
+    lerp(lerp(chance(ax, ay), chance(bx, ay), tx), lerp(chance(ax, by), chance(bx, by), tx), ty)
+}
+
+/// Goes smoothly through a list of values that are evenly spread from 0 to 1.
+pub fn through(values: [f32], t: f32) -> f32 {
+    let last = values.len - 1
+    let x = clamp(t, 0.0, 1.0) * last.to_f32()
+    let whole = std.f32.floor(x)
+    let i = if whole >= last.to_f32() { last - 1 } else { whole.to_u64() }
+    let f = x - i.to_f32()
+    let a = values[if i == 0 { 0u64 } else { i - 1 }]
+    let b = values[i]; let c = values[i + 1]
+    let d = values[if i + 2 > last { last } else { i + 2 }]
+    b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)))
+}
+
+pub fn unit(a: bloodshot.V3) -> bloodshot.V3 {
+    let l = a.length()
+    if l > 1.0e-9 { a.mul(1.0 / l) } else { v(0.0, 1.0, 0.0) }
+}
+
+/// A corner of a surface: where it is, and where it is on the picture that is laid over it.
+priv fn corner(mut m: bloodshot.Mesh3D, p: bloodshot.V3, u: f32, w: f32) {
+    m.positions.push(p)
+    m.normals.push(v(0.0, 0.0, 0.0))
+    m.uvs.push(bloodshot.UV3D { u: u, v: w })
+}
+
+priv fn face(mut m: bloodshot.Mesh3D, a: u64, b: u64, c: u64) {
+    m.indices.push(a.to_u32()); m.indices.push(b.to_u32()); m.indices.push(c.to_u32())
+}
+
+/// A surface over a grid. It faces the way `across` turned towards `along` points, as thumb and fingers do.
+pub fn sheet(across: u64, along: u64, at: (f32, f32) -> bloodshot.V3) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    for j in 0..(along + 1) {
+        for i in 0..(across + 1) {
+            let s = i.to_f32() / across.to_f32(); let t = j.to_f32() / along.to_f32()
+            corner(mut m, at(s, t), s, t)
+        }
+    }
+    let row = across + 1
+    for j in 0..along {
+        for i in 0..across {
+            let a = j * row + i
+            face(mut m, a, a + 1, a + row + 1)
+            face(mut m, a, a + row + 1, a + row)
+        }
+    }
+    m
+}
+
+/// One ring of a limb: its middle, and how far it goes to either side and to the front and back.
+@derive(Copy)
+pub struct Ring { pub at: bloodshot.V3, pub side: f32, pub front: f32 }
+
+/// A round limb through rings. `front` is roughly where its front is. It is open at both ends.
+pub fn limb(rings: [Ring], sides: u64, front: bloodshot.V3) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let n = rings.len
+    let along = unit(rings[1].at.sub(rings[0].at))
+    for j in 0..n {
+        let before = rings[if j == 0 { 0u64 } else { j - 1 }].at
+        let after = rings[if j + 1 == n { j } else { j + 1 }].at
+        // Where a rim turns back into the limb, the rings go on facing the same way.
+        let step = after.sub(before)
+        if step.dot(along) > 1.0e-5 { along = unit(step) }
+        let side = unit(front.cross(along))
+        let ahead = along.cross(side)
+        for i in 0..(sides + 1) {
+            let turn = i.to_f32() / sides.to_f32() * 6.2831853
+            let p = rings[j].at.add(side.mul(std.f32.cos(turn) * rings[j].side)).add(ahead.mul(std.f32.sin(turn) * rings[j].front))
+            corner(mut m, p, i.to_f32() / sides.to_f32(), j.to_f32() / (n - 1).to_f32())
+        }
+    }
+    let row = sides + 1
+    for j in 0..(n - 1) {
+        for i in 0..sides {
+            let a = j * row + i
+            face(mut m, a, a + 1, a + row + 1)
+            face(mut m, a, a + row + 1, a + row)
+        }
+    }
+    m
+}
+
+/// Level rings on top of each other, for what stands upright. They may lie to one side of each other, and turn
+/// back inside at a rim. It is open at both ends.
+pub fn stack(rings: [Ring], sides: u64) -> bloodshot.Mesh3D {
+    let last = rings.len - 1
+    let m = sheet(sides, last, { s, t =>
+        let r = rings[std.f32.round(t * last.to_f32()).to_u64()]
+        let turn = s * 6.2831853
+        r.at.add(v(std.f32.sin(turn) * r.side, 0.0, std.f32.cos(turn) * r.front))
+    })
+    if rings[last].at.y > rings[0].at.y { m } else { flip(m) }
+}
+
+/// A flat band along a path, as wide and as thick as it says, with rounded edges. `out` is where it faces.
+pub fn band(path: [bloodshot.V3], out: [bloodshot.V3], wide: f32, thick: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let n = path.len
+    for j in 0..n {
+        let before = path[if j == 0 { 0u64 } else { j - 1 }]
+        let after = path[if j + 1 == n { j } else { j + 1 }]
+        let along = unit(after.sub(before))
+        let side = unit(out[j].cross(along))
+        let up = unit(along.cross(side))
+        for i in 0..9 {
+            let turn = i.to_f32() / 8.0 * 6.2831853 + 0.3926991
+            let c = std.f32.cos(turn); let s = std.f32.sin(turn)
+            corner(mut m, path[j].add(side.mul(c * wide * 0.54)).add(up.mul(s * thick * 0.54)), i.to_f32() / 8.0, j.to_f32() / (n - 1).to_f32())
+        }
+    }
+    for j in 0..(n - 1) {
+        for i in 0..8 {
+            let a = j * 9 + i
+            face(mut m, a, a + 1, a + 10)
+            face(mut m, a, a + 10, a + 9)
+        }
+    }
+    m
+}
+
+/// A box with its edges cut off, so that they catch the light.
+pub fn block(at: bloodshot.V3, half: bloodshot.V3, edge: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    // Every corner of the box is three corners here, one on each face that meets there.
+    for c in 0..8 {
+        let sx = if c % 2 == 0 { -1.0f32 } else { 1.0f32 }
+        let sy = if (c / 2) % 2 == 0 { -1.0f32 } else { 1.0f32 }
+        let sz = if c / 4 == 0 { -1.0f32 } else { 1.0f32 }
+        corner(mut m, at.add(v(sx * half.x, sy * (half.y - edge), sz * (half.z - edge))), 0.0, 0.0)
+        corner(mut m, at.add(v(sx * (half.x - edge), sy * half.y, sz * (half.z - edge))), 0.0, 0.0)
+        corner(mut m, at.add(v(sx * (half.x - edge), sy * (half.y - edge), sz * half.z)), 0.0, 0.0)
+    }
+    // Faces, with a corner numbered by which side it is on in x, y and z.
+    quad(mut m, at, 0, 6, 18, 12); quad(mut m, at, 3, 9, 21, 15)
+    quad(mut m, at, 1, 4, 16, 13); quad(mut m, at, 7, 10, 22, 19)
+    quad(mut m, at, 2, 5, 11, 8); quad(mut m, at, 14, 17, 23, 20)
+    // Edges along x, y and z.
+    for s in [0u64, 6, 12, 18] { quad(mut m, at, s + 1, s + 4, s + 5, s + 2) }
+    for s in [0u64, 3, 12, 15] { quad(mut m, at, s, s + 6, s + 8, s + 2) }
+    for s in [0u64, 3, 6, 9] { quad(mut m, at, s, s + 12, s + 13, s + 1) }
+    for s in 0..8 { let a = s * 3; outward(mut m, at, a, a + 1, a + 2) }
+    m
+}
+
+priv fn quad(mut m: bloodshot.Mesh3D, middle: bloodshot.V3, a: u64, b: u64, c: u64, d: u64) {
+    outward(mut m, middle, a, b, c); outward(mut m, middle, a, c, d)
+}
+
+/// A triangle that faces away from the middle of what it is part of.
+priv fn outward(mut m: bloodshot.Mesh3D, middle: bloodshot.V3, a: u64, b: u64, c: u64) {
+    let p = m.positions[a]; let q = m.positions[b]; let r = m.positions[c]
+    if q.sub(p).cross(r.sub(p)).dot(p.sub(middle)) < 0.0 { face(mut m, a, c, b) } else { face(mut m, a, b, c) }
+}
+
+/// Closes a hole: a fan from a point to the ring of corners from `first` on.
+pub fn close(mut m: bloodshot.Mesh3D, first: u64, sides: u64, tip: bloodshot.V3, turned: bool) {
+    let middle = m.positions.len()
+    corner(mut m, tip, 0.5, 0.5)
+    for i in 0..sides {
+        if turned { face(mut m, middle, first + i + 1, first + i) } else { face(mut m, middle, first + i, first + i + 1) }
+    }
+}
+
+/// The same surface, facing the other way.
+pub fn flip(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D {
+    let out = moved(m, { p => p })
+    for t in 0..(out.indices.len() / 3) { out.indices.swap(3 * t + 1, 3 * t + 2) }
+    out
+}
+
+/// The same thing on the other side of the body.
+pub fn mirror(m: bloodshot.Mesh3D) -> bloodshot.Mesh3D {
+    let out = bloodshot.Mesh3D {}
+    for i in 0..m.positions.len() {
+        let p = m.positions[i]
+        corner(mut out, v(0.0 - p.x, p.y, p.z), m.uvs[i].u, m.uvs[i].v)
+    }
+    for t in 0..(m.indices.len() / 3) {
+        face(mut out, m.indices[3 * t].to_u64(), m.indices[3 * t + 2].to_u64(), m.indices[3 * t + 1].to_u64())
+    }
+    out
+}
+
+/// A shape made for the left side, for whichever side is asked: 1 for left, -1 for right.
+pub fn on_side(m: bloodshot.Mesh3D, side: f32) -> bloodshot.Mesh3D {
+    if side < 0.0 { mirror(m) } else { moved(m, { p => p }) }
+}
+
+/// Moves every corner of a shape.
+pub fn moved(m: bloodshot.Mesh3D, to: bloodshot.V3 -> bloodshot.V3) -> bloodshot.Mesh3D {
+    let out = bloodshot.Mesh3D {}
+    for i in 0..m.positions.len() { corner(mut out, to(m.positions[i]), m.uvs[i].u, m.uvs[i].v) }
+    for i in m.indices { out.indices.push(i) }
+    out
+}
+
+/// A place on a surface, for choosing its colour.
+@derive(Copy)
+pub struct Spot { pub p: bloodshot.V3, pub u: f32, pub v: f32 }
+
+/// How a material takes light: from forge's list, and from 0 to 1.
+@derive(Copy)
+pub struct Look { pub soft: f32 = 0.5, pub gloss: f32 = 0.3, pub shine: f32 = 0.0, pub rim: f32 = 0.2 }
+
+pub const FLAT: u8 = 0u8
+pub const LIT: u8 = 1u8
+pub const BAKED: u8 = 2u8
+pub const TWO_SIDED: u8 = 1u8
+pub const CASTS: u8 = 4u8
+pub const RECEIVES: u8 = 8u8
+
+/// Everything that makes up a figure or a room, ready to hand over.
+pub struct Clay { priv out: std.bytes.Bytes, priv about: bloodshot.V3, priv by: f32 }
+
+pub fn start(name: str) -> Clay {
+    let c = Clay { out: std.bytes.Bytes.new(), about: v(0.0, 0.0, 0.0), by: 1.0 }
+    c.out.push_bytes(b"CLAY")
+    c.out.push_u32_le(1u32)
+    c.note("name", name)
+    c
+}
+
+priv fn Clay.text(mut c: Clay, s: str) {
+    c.out.push_u16_le(s.len.to_u16())
+    c.out.push_str(s)
+}
+priv fn Clay.number(mut c: Clay, x: f32) { c.out.push_u32_le(x.to_bits()) }
+priv fn Clay.point(mut c: Clay, p: bloodshot.V3) { c.number(p.x); c.number(p.y); c.number(p.z) }
+priv fn Clay.colour(mut c: Clay, p: bloodshot.V3) {
+    for x in [p.x, p.y, p.z] { c.out.push_byte(std.f32.round(clamp(x, 0.0, 1.0) * 255.0).to_u8()) }
+    c.out.push_byte(255u8)
+}
+
+/// Makes everything that is added from here on bigger or smaller round a point.
+pub fn Clay.grow(mut c: Clay, about: bloodshot.V3, by: f32) { c.about = about; c.by = by }
+priv fn Clay.place(mut c: Clay, p: bloodshot.V3) { c.point(c.about.add(p.sub(c.about).mul(c.by))) }
+
+pub fn Clay.note(mut c: Clay, key: str, value: str) {
+    c.out.push_byte(8u8); c.text(key); c.text(value)
+}
+
+/// Joints come after the one they hang on. An empty parent makes a root.
+pub fn Clay.joint(mut c: Clay, name: str, parent: str, at: bloodshot.V3) {
+    c.out.push_byte(1u8); c.text(name); c.text(parent); c.place(at)
+}
+
+pub fn Clay.picture(mut c: Clay, name: str, repeats: bool, wide: u32, high: u32, paint: (f32, f32) -> bloodshot.V3) {
+    c.out.push_byte(2u8); c.text(name); c.out.push_byte(if repeats { 1u8 } else { 0u8 })
+    c.out.push_u32_le(wide); c.out.push_u32_le(high)
+    for y in 0..high {
+        for x in 0..wide { c.colour(paint((x.to_f32() + 0.5) / wide.to_f32(), (y.to_f32() + 0.5) / high.to_f32())) }
+    }
+}
+
+pub fn Clay.finish(mut c: Clay, name: str, shade: u8, flags: u8, picture: str, look: Look) {
+    c.out.push_byte(3u8); c.text(name); c.out.push_byte(shade); c.out.push_byte(flags); c.text(picture)
+    c.colour(v(1.0, 1.0, 1.0))
+    c.number(look.soft); c.number(look.gloss); c.number(look.shine); c.number(look.rim)
+}
+
+/// A piece of a figure. `bind` says what it hangs on, as forge/src/rig.rs describes.
+pub fn Clay.part(mut c: Clay, name: str, material: str, bind: str, m: bloodshot.Mesh3D, paint: Spot -> bloodshot.V3) {
+    let n = m.positions.len()
+    c.out.push_byte(4u8); c.text(name); c.text(material); c.text(bind)
+    c.out.push_u32_le(n.to_u32()); c.out.push_u32_le((m.indices.len() / 3).to_u32())
+    for p in m.positions { c.place(p) }
+    for p in m.normals { c.point(p) }
+    for t in m.uvs { c.number(t.u); c.number(t.v) }
+    for i in 0..n { c.colour(paint(Spot { p: m.positions[i], u: m.uvs[i].u, v: m.uvs[i].v })) }
+    for i in m.indices { c.out.push_u32_le(i) }
+}
+
+/// A piece with a colour of its own for every corner.
+pub fn Clay.tinted(mut c: Clay, name: str, material: str, bind: str, m: bloodshot.Mesh3D, tints: [bloodshot.V3]) {
+    let n = m.positions.len()
+    c.out.push_byte(4u8); c.text(name); c.text(material); c.text(bind)
+    c.out.push_u32_le(n.to_u32()); c.out.push_u32_le((m.indices.len() / 3).to_u32())
+    for p in m.positions { c.place(p) }
+    for p in m.normals { c.point(p) }
+    for t in m.uvs { c.number(t.u); c.number(t.v) }
+    for p in tints { c.colour(p) }
+    for i in m.indices { c.out.push_u32_le(i) }
+}
+
+/// Adds a flat four-sided piece: a corner, its two sides, and its corner and sides on the picture. It faces the way
+/// `across` turned to `up` points.
+pub fn tile(mut m: bloodshot.Mesh3D, p: bloodshot.V3, across: bloodshot.V3, up: bloodshot.V3, u: f32, w: f32, du: f32, dw: f32) {
+    let a = m.positions.len()
+    corner(mut m, p, u, w); corner(mut m, p.add(across), u + du, w)
+    corner(mut m, p.add(across).add(up), u + du, w + dw); corner(mut m, p.add(up), u, w + dw)
+    face(mut m, a, a + 1, a + 2); face(mut m, a, a + 2, a + 3)
+}
+
+/// A piece whose colour changes only from one face to the next, for stripes and patches with sharp edges.
+pub fn Clay.pieced(mut c: Clay, name: str, material: str, bind: str, m: bloodshot.Mesh3D, paint: Spot -> bloodshot.V3) {
+    let n = m.indices.len()
+    c.out.push_byte(4u8); c.text(name); c.text(material); c.text(bind)
+    c.out.push_u32_le(n.to_u32()); c.out.push_u32_le((n / 3).to_u32())
+    for i in m.indices { c.place(m.positions[i.to_u64()]) }
+    for i in m.indices { c.point(m.normals[i.to_u64()]) }
+    for i in m.indices { let t = m.uvs[i.to_u64()]; c.number(t.u); c.number(t.v) }
+    for t in 0..(n / 6) {
+        // Two triangles make one patch of the grid, so they share a colour.
+        let p = v(0.0, 0.0, 0.0); let u = 0.0f32; let w = 0.0f32
+        for k in 0..6 {
+            let i = m.indices[6 * t + k].to_u64()
+            p = p.add(m.positions[i].mul(1.0 / 6.0)); u += m.uvs[i].u / 6.0; w += m.uvs[i].v / 6.0
+        }
+        let tint = paint(Spot { p: p, u: u, v: w })
+        for _ in 0..6 { c.colour(tint) }
+    }
+    if n % 6 != 0 {
+        let tint = paint(Spot { p: m.positions[m.indices[n - 1].to_u64()], u: 1.0, v: 1.0 })
+        for _ in 0..3 { c.colour(tint) }
+    }
+    for i in 0..n { c.out.push_u32_le(i.to_u32()) }
+}
+
+/// How the corners of the last piece move when a shape is fully on.
+pub fn Clay.shape(mut c: Clay, name: str, by: [bloodshot.V3]) {
+    c.out.push_byte(7u8); c.text(name)
+    for p in by { c.point(p.mul(c.by)) }
+}
+
+/// A flat light: a corner, its two sides and how bright it is. It shines the way `across` turned to `up` points.
+pub fn Clay.lamp(mut c: Clay, at: bloodshot.V3, across: bloodshot.V3, up: bloodshot.V3, glow: bloodshot.V3) {
+    c.out.push_byte(5u8); c.point(at); c.point(across); c.point(up); c.point(glow)
+}
+
+/// A place to look from. `wide` and `high` are how much round the target stays in the picture.
+pub fn Clay.sight(mut c: Clay, name: str, eye: bloodshot.V3, target: bloodshot.V3, wide: f32, high: f32) {
+    let far = eye.sub(target).length()
+    c.out.push_byte(6u8); c.text(name); c.point(eye); c.point(target)
+    c.number(2.0 * std.f32.atan2(high, far)); c.number(wide); c.number(high)
+}
+
+/// The whole file. The program itself has to write it, to the path on its command line.
+pub fn Clay.bytes(move c: Clay) -> Vec<u8> { c.out.into_vec() }

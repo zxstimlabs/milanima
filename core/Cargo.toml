@@ -1,0 +1,11 @@
+[package]
+name = "milanima-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/zxstimlabs/milanima"
+description = "The Milanima engine: reads a .mila file and decides everything that moves. No dependencies."
+
+[lib]
+name = "milanima"
+crate-type = ["rlib", "cdylib"]

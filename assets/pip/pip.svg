@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="760" viewBox="0 0 640 760">
+  <!-- Pip, the test character: drawn for this project. -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M262 566 V668" stroke="#4aa88f" stroke-width="58"/>
+    <path d="M378 566 V668" stroke="#4aa88f" stroke-width="58"/>
+    <path d="M250 416 L128 478" stroke="#4aa88f" stroke-width="50"/>
+    <path d="M390 416 L512 478" stroke="#4aa88f" stroke-width="50"/>
+    <path d="M124 481 l-14 7" stroke="#f3e3c3" stroke-width="58"/>
+    <path d="M516 481 l14 7" stroke="#f3e3c3" stroke-width="58"/>
+    <path d="M320 104 C320 80 316 62 310 46" stroke="#6b8f3c" stroke-width="22"/>
+  </g>
+  <path d="M312 60 C258 74 208 52 196 14 C250 -4 304 14 312 60Z" fill="#8cc152"/>
+  <path d="M314 60 C352 84 408 78 432 44 C396 12 336 18 314 60Z" fill="#79ad42"/>
+  <path d="M222 690 a40 34 0 0 1 80 0 v14 a14 14 0 0 1 -14 14 h-60 a14 14 0 0 1 -14 -14z" fill="#d9603b"/>
+  <path d="M338 690 a40 34 0 0 1 80 0 v14 a14 14 0 0 1 -14 14 h-60 a14 14 0 0 1 -14 -14z" fill="#d9603b"/>
+  <path d="M320 360 C392 360 414 440 414 520 C414 590 384 612 320 612 C256 612 226 590 226 520 C226 440 248 360 320 360Z" fill="#57bb9f"/>
+  <ellipse cx="320" cy="512" rx="66" ry="80" fill="#f3e3c3"/>
+  <path d="M320 92 C442 92 506 164 506 250 C506 338 430 392 320 392 C210 392 134 338 134 250 C134 164 198 92 320 92Z" fill="#57bb9f"/>
+  <path d="M320 168 C404 168 452 206 452 264 C452 326 400 360 320 360 C240 360 188 326 188 264 C188 206 236 168 320 168Z" fill="#f3e3c3"/>
+  <ellipse cx="252" cy="256" rx="17" ry="24" fill="#2b2a33"/><circle cx="258" cy="247" r="6" fill="#fff"/>
+  <ellipse cx="388" cy="256" rx="17" ry="24" fill="#2b2a33"/><circle cx="394" cy="247" r="6" fill="#fff"/>
+  <ellipse cx="222" cy="296" rx="20" ry="12" fill="#f0a08c"/><ellipse cx="418" cy="296" rx="20" ry="12" fill="#f0a08c"/>
+  <path d="M294 292 Q320 318 346 292" fill="none" stroke="#2b2a33" stroke-width="7" stroke-linecap="round"/>
+</svg>

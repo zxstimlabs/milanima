@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["core", "forge"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# The engine as it goes to a web page: small first.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+strip = true

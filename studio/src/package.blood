@@ -1,0 +1,9 @@
+/// Milanima's figures and rooms, shaped with bloodshot and written out as plain meshes.
+Package {
+    name: "studio"
+    caps: [.Clock, .Env, .Fs, .Net, .Process, .Scheduler, .Stdio]
+    deps: [
+        // What bloodshot asks for as a film studio. studio/blood.sh keeps the network shut whatever is listed here.
+        Dep { name: "bloodshot", caps: [.Clock, .Env, .Fs, .Net, .Process, .Scheduler, .Stdio], allow_ffi: true }
+    ]
+}

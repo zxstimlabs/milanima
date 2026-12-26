@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Milanima viewer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="viewer.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1 id="name">Milanima</h1>
+      <nav><a href="joints.html">Place joints on a picture</a></nav>
+    </header>
+    <canvas id="stage" role="img" aria-label="The figure"></canvas>
+    <footer>
+      <div id="moves" role="group" aria-label="Gestures"></div>
+      <label class="file">Open a .mila file<input type="file" id="open" accept=".mila" /></label>
+      <p id="says" role="status"></p>
+    </footer>
+  </body>
+</html>

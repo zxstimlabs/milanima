@@ -1,0 +1,17 @@
+[package]
+name = "milanima-forge"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/zxstimlabs/milanima"
+description = "Makes .mila files: rigs, animates, lights and packs figures and rooms."
+
+[[bin]]
+name = "forge"
+path = "src/main.rs"
+
+[dependencies]
+milanima-core = { path = "../core" }
+flate2 = "1"
+png = "0.17"
+webp = { version = "0.3", default-features = false }

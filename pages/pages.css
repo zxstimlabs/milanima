@@ -1,0 +1,166 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #26201c;
+  background: #efece6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+header,
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1.25rem;
+}
+
+header {
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+a {
+  color: #8a1f3a;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: pan-y;
+}
+
+button,
+.file {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #8f857b;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+button:hover,
+.file:hover {
+  background: #f8f3ea;
+}
+
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+:focus-visible,
+.file:focus-within {
+  outline: 3px solid #8a1f3a;
+  outline-offset: 2px;
+}
+
+#moves,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.joints main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+  gap: 1.5rem;
+  padding: 0 1.25rem 1.25rem;
+  min-height: 0;
+}
+
+#paper {
+  position: relative;
+  justify-self: center;
+  align-self: start;
+  max-height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  background: repeating-conic-gradient(#e2ddd4 0 25%, #f5f2ec 0 50%) 0 0 / 1.5rem 1.5rem;
+}
+
+#paper img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 6rem);
+}
+
+#bones {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#bones line {
+  stroke: #8a1f3a;
+}
+
+#bones circle {
+  fill: #fff;
+  stroke: #8a1f3a;
+}
+
+#bones .guess {
+  fill: #e9b9c4;
+}
+
+.joints section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.joints p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+#next {
+  font-weight: 700;
+}
+
+textarea {
+  flex: 1;
+  min-height: 12rem;
+  padding: 0.75rem;
+  font:
+    0.875rem/1.5 ui-monospace,
+    monospace;
+  border: 1px solid #8f857b;
+  border-radius: 0.5rem;
+}
+
+@media (max-width: 50rem) {
+  body.joints {
+    height: auto;
+  }
+
+  .joints main {
+    grid-template-columns: 1fr;
+  }
+}

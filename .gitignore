@@ -1,0 +1,15 @@
+# Made by the build
+target/
+dist/
+assets/build/
+
+# The downloaded Blood compiler and bloodshot: bun run studio:setup brings them back
+.studio/
+
+# Pictures the work started from. They are not ours to publish.
+art/
+
+node_modules/
+*.tsbuildinfo
+.DS_Store
+.env*

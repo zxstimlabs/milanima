@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Placing joints</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="joints.js"></script>
+  </head>
+  <body class="joints">
+    <header>
+      <h1>Placing joints</h1>
+      <nav><a href="./">Viewer</a></nav>
+    </header>
+    <main>
+      <div id="paper">
+        <img id="picture" alt="The picture that becomes a figure" />
+        <svg id="bones" aria-hidden="true"></svg>
+      </div>
+      <section>
+        <p id="next" role="status"></p>
+        <p>
+          Click where the joint is. Drag one to move it. “L” is the figure’s own left, which is on the right of the
+          picture. Placing one side places the other as a mirror image, until you move it.
+        </p>
+        <div class="row">
+          <label class="file">Open a picture<input type="file" id="open-picture" accept="image/png" /></label>
+          <label class="file">Open a list<input type="file" id="open-list" accept=".txt,text/plain" /></label>
+          <button id="again" type="button">Start again</button>
+          <button id="save" type="button">Save the list</button>
+        </div>
+        <label for="list">The list, for <code>forge puff</code></label>
+        <textarea id="list" spellcheck="false"></textarea>
+      </section>
+    </main>
+  </body>
+</html>

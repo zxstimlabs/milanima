@@ -18,15 +18,15 @@ Chrome where a browser was involved. **Nothing has been measured on a phone.**
 - **Surfaces are the weight.** They are 102 of the Milady's 120 KB. Storing neighbours as differences, each number split
   into low and high bytes, does most of what a mesh compressor does, and needs no decoder.
 - **Shapes from a grid have far too many corners.** Hands and shorts that came out of a distance field had about twice
-  what they needed. Joining corners that lie within 0.4 mm of the surface brought the whole figure from 146 to 118 KB.
-- **Noise in light costs bytes.** The same room is 441 KB with 12 rays for each point of light, and 244 KB with 360: a
+  what they needed. Joining corners that lie within 0.4 mm of the surface brought the whole figure from 147 to 120 KB.
+- **Noise in light costs bytes.** The same room is 356 KB with 12 rays for each point of light, and 244 KB with 360: a
   smooth picture packs better than a grainy one.
 
 ## Speed
 
 - Moving the Milady for one frame takes the engine 0.008 ms. The skin is then bent on the graphics chip.
 - From nothing to drawn, once the files are there: 9 ms for the engine, 32 ms for the room, 24 ms for the Milady.
-- Tracing the bookshop's light takes 2 minutes 20 seconds in full, and 10 seconds as a rough version.
+- Tracing the bookshop's light takes 2 minutes 20 seconds in full, and 5 seconds as a rough version.
 
 ## What was hard
 

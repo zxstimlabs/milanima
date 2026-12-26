@@ -14,6 +14,8 @@ bun tools/make.ts shapes/lamp.blood lamp.mila         # the real thing
 Blood is at version 0.0.23, so expect sharp edges. `studio/blood.sh` runs the compiler and the programs it makes without
 a network, unable to read your home folder or to write outside this repository.
 
+This works on Macs with Apple silicon only for now.
+
 ## A small one
 
 A file `shapes/lamp.blood` with the namespace `lamp`:

@@ -112,7 +112,7 @@ measured.
 
 - It has only been tried in Chrome on a computer, at phone sizes too, but not on a real phone.
 - Movements come from a built-in list. There is no way to bring your own without writing Rust.
-- The studio works on macOS only, because it shuts the compiler in with a tool that only macOS has.
+- The studio works on Macs with Apple silicon only, because it shuts the compiler in with a tool that only macOS has.
 
 ## License
 

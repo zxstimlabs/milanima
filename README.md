@@ -117,5 +117,6 @@ measured.
 ## License
 
 MIT, see [LICENSE](LICENSE). It covers the engine and Pip. The Milady and the bookshop on milady.zxstim.com are not
-part of this repository, and this license does not cover them. Blood and bloodshot are projects of their own with their
-own licenses; `bun run studio:setup` downloads them, and none of their code is in here.
+part of this repository: they have [one of their own](https://github.com/zxstimlabs/milady), also under MIT. Blood and
+bloodshot are projects of their own with their own licenses; `bun run studio:setup` downloads them, and none of their
+code is in here.
